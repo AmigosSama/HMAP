@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blasons à identifier</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--azur:#0e1f4d;--or:#e3b23c;--papier:#fbf8f1}
+*{box-sizing:border-box}
+body{margin:0;background:var(--papier);color:#1b1b22;font:16px/1.5 "Source Sans 3",system-ui,sans-serif}
+header{background:var(--azur);color:#fff;padding:22px max(16px,4vw);border-bottom:3px solid var(--or)}
+h1{font:700 clamp(22px,3vw,32px)/1.1 Cinzel,serif;margin:0 0 6px}
+header p{margin:0;max-width:70ch;color:#cfd6ea}
+header a{color:var(--or)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;padding:14px max(16px,4vw) 0}
+.bar button{height:40px;padding:0 14px;border-radius:20px;border:1px solid #c9bfa5;background:#fff;font:600 15px "Source Sans 3",sans-serif;cursor:pointer}
+.bar button[aria-pressed=true]{background:var(--azur);color:#fff;border-color:var(--azur)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;padding:18px max(16px,4vw) 40px}
+.c{background:#fff;border-radius:10px;padding:12px;box-shadow:0 2px 10px rgba(0,0,0,.08);text-align:center;scroll-margin-top:20px}
+.c:target{outline:3px solid var(--or)}
+.e{margin:0 auto 8px;background-repeat:no-repeat;border-radius:4px 4px 40% 40%/4px 4px 32% 32%}
+.n{font-weight:600;color:var(--azur)}
+.p{font-size:13.5px;color:#666}
+</style>
+</head>
+<body>
+<header>
+  <h1>Blasons à identifier</h1>
+  <p>Écus des zones déjà traitées que je n'ai pas encore pu rattacher à un article Wikipédia. Si tu en reconnais un, donne-moi son numéro et son nom. <a href="index.html">← Retour à la carte</a></p>
+</header>
+<div class="bar" id="bar"></div>
+<div class="grid" id="g"></div>
+<script src="blasons.js"></script>
+<script>
+{
+const U=window.INCONNUS||[],C=window.CARTE,g=document.getElementById('g'),bar=document.getElementById('bar');
+const pays={FR:'France',ES:'Espagne',PT:'Portugal',IT:'Italie',GR:'Grèce',TR:'Turquie',SY:'Syrie',LB:'Liban',MA:'Maroc',MT:'Malte',AL:'Albanie',MK:'Macédoine du Nord',BG:'Bulgarie',XK:'Kosovo',ME:'Monténégro',RS:'Serbie',BA:'Bosnie-Herzégovine',HR:'Croatie',SI:'Slovénie',GE:'Géorgie',AM:'Arménie',AZ:'Azerbaïdjan',RO:'Roumanie',MD:'Moldavie',HU:'Hongrie',CH:'Suisse',LI:'Liechtenstein',AT:'Autriche',DE:'Allemagne',CZ:'Tchéquie',SK:'Slovaquie',PL:'Pologne',UA:'Ukraine',BY:'Biélorussie',RU:'Russie',LT:'Lituanie',LV:'Lettonie',EE:'Estonie',NL:'Pays-Bas',BE:'Belgique',LU:'Luxembourg',DK:'Danemark',NO:'Norvège',SE:'Suède',FI:'Finlande',IS:'Islande',FO:'Îles Féroé',GB:'Royaume-Uni',IE:'Irlande',IM:'Île de Man',CY:'Chypre',IL:'Israël',PS:'Palestine',JO:'Jordanie',GI:'Gibraltar',AD:'Andorre',MC:'Monaco',SM:'Saint-Marin',VA:'Vatican'};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cc=u=>u.p.slice(-2);
+const all=[...new Set(U.map(cc))].sort((x,y)=>(pays[x]||x).localeCompare(pays[y]||y,'fr'));
+let f=/^#[A-Z]{2}$/.test(location.hash)&&all.includes(location.hash.slice(1))?location.hash.slice(1):'';
+function draw(){g.innerHTML=U.filter(u=>!f||cc(u)===f).map(u=>{const k=120/u.h,W=u.w*k;
+  return `<div class="c" id="n${u.i}"><div class="e" style="width:${W}px;height:120px;background-image:url(carte.jpg);background-size:${C.w*k}px auto;background-position:${-u.x*k}px ${-u.y*k}px"></div><div class="n">N° ${u.i}</div><div class="p">près de ${esc(u.p.slice(0,-4))}<br>${esc(pays[cc(u)]||cc(u))}</div></div>`}).join('');
+  if(/^#n\d+$/.test(location.hash)){const el=document.querySelector(location.hash);el&&el.scrollIntoView()}}
+bar.innerHTML=['',...all].map(c=>`<button data-c="${c}" aria-pressed="${c===f}">${c?esc(pays[c]||c)+' ('+U.filter(u=>cc(u)===c).length+')':'Tous ('+U.length+')'}</button>`).join('');
+bar.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;f=b.dataset.c;bar.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));draw()});
+draw();
+}
+</script>
+</body>
+</html>

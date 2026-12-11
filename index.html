@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carte héraldique de l'Europe</title>
+<meta name="claude:search" content="Carte interactive des armoiries d'Europe : plus de mille blasons de pays, régions et villes peints sur une carte. On survole un écu pour voir son nom et on clique pour ouvrir l'article Wikipédia. Filtre par pays, recherche et zoom. Armorial, héraldique, blasons.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE  : armorial, sobre, la carte d'abord
+   IDEA   : un armorial vivant — on survole un écu, la notice s'ouvre comme une fiche de héraut
+   PICTURE: la carte plein écran, zoomable
+   COLOUR : azur profond #0e1f4d, or #e3b23c, gueules #b3262d en accent
+   TYPE   : Cinzel (titres gravés) + Source Sans 3 */
+:root{--azur:#0e1f4d;--azur2:#16306e;--or:#e3b23c;--gueules:#b3262d;--papier:#fbf8f1;--ink:#1b1b22}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#0a1430;color:var(--ink);font:16px/1.5 "Source Sans 3",system-ui,sans-serif}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{position:fixed;inset:0 0 auto 0;z-index:20;display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:10px max(16px,2vw);background:linear-gradient(var(--azur),rgba(14,31,77,.92));color:#fff;border-bottom:2px solid var(--or)}
+h1{font:700 clamp(17px,2.2vw,24px)/1.1 Cinzel,serif;margin:0;letter-spacing:.02em}
+h1 span{color:var(--or)}
+.prog{font-size:14px;color:#cfd6ea;white-space:nowrap}
+.prog b{color:var(--or)}
+.sp{flex:1}
+#q{width:min(230px,50vw);height:40px;border-radius:20px;border:1px solid #3a5193;background:#0b1a45;color:#fff;padding:0 16px;font:inherit;font-size:16px}
+#q:focus{outline:2px solid var(--or);outline-offset:1px}
+.btn{height:40px;min-width:40px;border-radius:20px;border:1px solid #3a5193;background:#0b1a45;color:#fff;font:600 15px "Source Sans 3",sans-serif;padding:0 14px;cursor:pointer}
+.btn:hover,.btn[aria-pressed=true]{background:var(--or);color:var(--azur);border-color:var(--or)}
+.btn:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#pays{height:40px;border-radius:20px;border:1px solid #3a5193;background:#0b1a45;color:#fff;padding:0 34px 0 14px;font:600 15px "Source Sans 3",sans-serif;cursor:pointer;appearance:none;max-width:46vw;
+  background-image:linear-gradient(45deg,transparent 50%,var(--or) 50%),linear-gradient(135deg,var(--or) 50%,transparent 50%);background-position:calc(100% - 18px) 17px,calc(100% - 13px) 17px;background-size:5px 5px;background-repeat:no-repeat}
+#pays:focus-visible{outline:2px solid var(--or);outline-offset:1px}
+#pays.on{background-color:var(--or);color:var(--azur);border-color:var(--or);background-image:linear-gradient(45deg,transparent 50%,var(--azur) 50%),linear-gradient(135deg,var(--azur) 50%,transparent 50%)}
+#pays option{background:#fff;color:var(--ink)}
+@media (max-width:1360px){#zin,#zout{display:none}}
+@media (max-width:640px){.prog{font-size:12.5px;width:100%;order:3}header{gap:8px;padding:8px 12px}#pays{max-width:44vw;padding-right:30px}#q{order:4;width:100%;height:36px}#pays{flex:1;max-width:none}h1{width:100%}.sp{display:none}}
+#res{position:fixed;z-index:30;top:62px;right:max(16px,2vw);width:min(340px,92vw);max-height:60vh;overflow:auto;background:var(--papier);border-radius:10px;box-shadow:0 12px 40px rgba(0,0,0,.45);display:none}
+#res button{display:flex;gap:10px;align-items:center;width:100%;border:0;background:none;padding:10px 14px;text-align:left;font:inherit;cursor:pointer;border-bottom:1px solid #e8e1cf}
+#res button:hover,#res button:focus{background:#f1e7cc;outline:none}
+#res i{width:28px;height:34px;flex:none;border-radius:3px 3px 14px 14px;background-repeat:no-repeat}
+</style>
+<header>
+  <h1>Carte <span>héraldique</span> de l'Europe</h1>
+  <div class="prog" id="prog"></div>
+  <div class="sp"></div>
+  <select id="pays" aria-label="Filtrer par pays"></select>
+  <input id="q" type="search" placeholder="Chercher un blason…" autocomplete="off" aria-label="Chercher un blason">
+  <button class="btn" id="hl" aria-pressed="false" title="Montrer les blasons identifiés">Repérer</button>
+  <button class="btn" id="zin" aria-label="Zoomer">+</button>
+  <button class="btn" id="zout" aria-label="Dézoomer">−</button>
+  <button class="btn" id="home" aria-label="Vue d'ensemble">⌂</button>
+</header>
+<div id="res" role="listbox"></div>
+
+<style>
+#vp{position:fixed;inset:0;cursor:grab;touch-action:none;background:#0a1430}
+#vp.drag{cursor:grabbing}
+#world{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+#world img{position:absolute;left:0;top:0;display:block;user-select:none;-webkit-user-drag:none;pointer-events:none}
+.hs{position:absolute;border-radius:3px 3px 45% 45%/3px 3px 38% 38%;cursor:pointer;transition:box-shadow .15s}
+.hs:hover,.hs.on{box-shadow:0 0 0 3px var(--or),0 0 18px 4px rgba(227,178,60,.8)}
+.show .hs{box-shadow:0 0 0 2px rgba(227,178,60,.95)}
+.show .hs.d{box-shadow:0 0 0 2px rgba(255,255,255,.9)}
+.hs.u:hover,.hs.u.on{box-shadow:0 0 0 2px #fff,0 0 0 4px #555}
+.hs.off{pointer-events:none;box-shadow:none!important;outline:none!important}
+#mask{position:absolute;left:0;top:0;pointer-events:none;opacity:0;transition:opacity .35s}
+#mask.v{opacity:1}
+.show .hs.u{box-shadow:0 0 0 2px rgba(0,0,0,.55);outline:1px dashed #fff}
+#credit{position:fixed;left:10px;bottom:8px;z-index:15;font-size:12.5px;color:#cfd6ea;background:rgba(10,20,48,.75);padding:3px 10px;border-radius:12px;pointer-events:none}
+#load{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:25;background:var(--azur);color:#fff;padding:8px 16px;border-radius:20px;font-size:14px;border:1px solid var(--or)}
+</style>
+<div id="vp"><div id="world"><img id="lo" alt="" src="carte-apercu.jpg"><img id="hi" alt="Carte héraldique de l'Europe"><svg id="mask" aria-hidden="true"></svg></div></div>
+<div id="credit">Carte : Jekyll (u/von_cilli), Ljubljana 2022–2023 · Notices : Wikipédia</div>
+<div id="load">Chargement de la carte haute définition…</div>
+
+<style>
+#card{position:fixed;z-index:40;width:min(360px,calc(100vw - 24px));background:var(--papier);border-radius:12px;box-shadow:0 18px 50px rgba(0,0,0,.5);overflow:hidden;pointer-events:none;opacity:0;transform:translateY(6px);transition:opacity .12s,transform .12s;border-top:4px solid var(--gueules)}
+#card.v{opacity:1;transform:none}
+#card.pin{pointer-events:auto}
+.ct{display:flex;gap:14px;padding:14px 16px 10px}
+.ecu{width:74px;height:90px;flex:none;border-radius:4px 4px 37px 37px/4px 4px 30px 30px;background-repeat:no-repeat;box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)}
+.ct h2{font:700 18px/1.2 Cinzel,serif;margin:0 0 4px;color:var(--azur)}
+.desc{font-size:13.5px;color:#55535c;margin:0}
+.doubt{display:inline-block;margin-top:6px;font-size:13px;background:#fff1c7;color:#6b4c00;padding:1px 8px;border-radius:10px}
+.ex{padding:0 16px 12px;font-size:14.5px;line-height:1.45;max-height:9.6em;overflow:hidden;position:relative}
+.ex::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2em;background:linear-gradient(transparent,var(--papier))}
+.ex img{float:right;width:84px;height:84px;object-fit:cover;border-radius:6px;margin:2px 0 6px 10px}
+.ft{display:flex;justify-content:space-between;gap:8px;padding:9px 16px;background:var(--azur);color:#fff;font-size:13.5px}
+.ft a{color:var(--or);font-weight:600;text-decoration:none}
+</style>
+<div id="card" role="dialog" aria-live="polite"></div>
+
+<script src="blasons.js"></script>
+<script>
+{
+const C=window.CARTE, B=window.BLASONS||[];
+const vp=document.getElementById('vp'), world=document.getElementById('world'), lo=document.getElementById('lo'), hi=document.getElementById('hi');
+const card=document.getElementById('card'), prog=document.getElementById('prog'), q=document.getElementById('q'), res=document.getElementById('res');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const wurl=b=>'https://'+(b.l||'fr')+'.wikipedia.org/wiki/'+encodeURIComponent(b.t.replace(/ /g,'_'));
+const label=t=>t.replace(/\s*\(.*\)$/,'');const nm=b=>b.n||label(b.t);
+let mapSrc='carte-apercu.jpg';
+lo.style.width=hi.style.width=C.w+'px'; lo.style.height=hi.style.height=C.h+'px';
+world.style.width=C.w+'px'; world.style.height=C.h+'px';
+hi.onload=()=>{hi.style.display='block';lo.style.display='none';mapSrc='carte.jpg';document.getElementById('load').remove()};
+hi.src='carte.jpg';
+
+
+// hotspots
+B.forEach((b,i)=>{const d=document.createElement('a');d.className='hs'+(b.d?' d':'');d.dataset.i=i;d.href=wurl(b);d.target='_blank';d.rel='noopener';d.draggable=false;
+  Object.assign(d.style,{left:b.x+'px',top:b.y+'px',width:b.w+'px',height:b.h+'px'});
+  d.setAttribute('aria-label',nm(b));world.appendChild(d);b.el=d});
+
+const U=window.INCONNUS||[];
+U.forEach((u,i)=>{const d=document.createElement('a');d.className='hs u';d.dataset.u=i;d.href='a-identifier.html#n'+u.i;d.draggable=false;
+  Object.assign(d.style,{left:u.x+'px',top:u.y+'px',width:u.w+'px',height:u.h+'px'});world.appendChild(d);u.el=d});
+// filtre par pays
+const PAYS={FR:'France',ES:'Espagne',PT:'Portugal',IT:'Italie',GR:'Grèce',TR:'Turquie',SY:'Syrie',LB:'Liban',MA:'Maroc',MT:'Malte',AL:'Albanie',MK:'Macédoine du Nord',BG:'Bulgarie',XK:'Kosovo',ME:'Monténégro',RS:'Serbie',BA:'Bosnie-Herzégovine',HR:'Croatie',SI:'Slovénie',GE:'Géorgie',AM:'Arménie',AZ:'Azerbaïdjan',RO:'Roumanie',MD:'Moldavie',HU:'Hongrie',CH:'Suisse',LI:'Liechtenstein',AT:'Autriche',DE:'Allemagne',CZ:'Tchéquie',SK:'Slovaquie',PL:'Pologne',UA:'Ukraine',BY:'Biélorussie',RU:'Russie',LT:'Lituanie',LV:'Lettonie',EE:'Estonie',NL:'Pays-Bas',BE:'Belgique',LU:'Luxembourg',DK:'Danemark',NO:'Norvège',SE:'Suède',FI:'Finlande',IS:'Islande',FO:'Îles Féroé',GB:'Royaume-Uni',IE:'Irlande',IM:'Île de Man',GG:'Guernesey',JE:'Jersey',CY:'Chypre',IL:'Israël',PS:'Palestine',JO:'Jordanie',GI:'Gibraltar',AD:'Andorre',MC:'Monaco',SM:'Saint-Marin',VA:'Vatican'};
+const pn=c=>PAYS[c]||c;
+const ucc=u=>u.p.slice(-2);
+const sel=document.getElementById('pays'),mask=document.getElementById('mask');
+mask.setAttribute('width',C.w);mask.setAttribute('height',C.h);mask.setAttribute('viewBox',`0 0 ${C.w} ${C.h}`);
+const nb={};B.forEach(b=>nb[b.c]=(nb[b.c]||0)+1);
+sel.innerHTML='<option value="">Tous les pays</option>'+Object.keys(nb).sort((a,b)=>pn(a).localeCompare(pn(b),'fr')).map(c=>`<option value="${c}">${esc(pn(c))} (${nb[c]})</option>`).join('');
+let fc='';
+const inF=b=>!fc||b.c===fc;
+function setProg(){const n=B.filter(inF).length,u=U.filter(x=>!fc||ucc(x)===fc).length;
+  prog.innerHTML='<b>'+n+'</b> blasons identifiés'+(fc?' · '+esc(pn(fc)):'')+' · <a href="a-identifier.html'+(fc?'#'+fc:'')+'" style="color:#cfd6ea">'+u+' à identifier</a>'}
+function setPays(c,move){fc=c;sel.value=c;sel.classList.toggle('on',!!c);hide();
+  const sb=B.filter(inF),su=U.filter(u=>!c||ucc(u)===c);
+  B.forEach(b=>b.el.classList.toggle('off',!inF(b)));U.forEach(u=>u.el.classList.toggle('off',!!c&&ucc(u)!==c));
+  if(c){const pad=4,h=[...sb,...su].map(b=>`<rect x="${b.x-pad}" y="${b.y-pad}" width="${b.w+2*pad}" height="${b.h+2*pad}" rx="8" fill="#000"/>`).join('');
+    mask.innerHTML=`<defs><mask id="mk"><rect width="${C.w}" height="${C.h}" fill="#fff"/>${h}</mask></defs><rect width="${C.w}" height="${C.h}" fill="rgb(6,12,32)" fill-opacity=".9" mask="url(#mk)"/>`;
+    mask.classList.add('v')}else mask.classList.remove('v');
+  q.placeholder=c?'Chercher — '+pn(c)+'…':'Chercher un blason…';if(q.value)q.dispatchEvent(new Event('input'));
+  setProg();
+  try{history.replaceState(null,'',c?'#pays-'+c:location.pathname+location.search)}catch(e){}
+  if(move){if(c&&sb.length){const all=[...sb,...su];fit(Math.min(...all.map(b=>b.x)),Math.min(...all.map(b=>b.y)),Math.max(...all.map(b=>b.x+b.w)),Math.max(...all.map(b=>b.y+b.h)))}else if(!c)home()}}
+sel.addEventListener('change',()=>setPays(sel.value,true));
+
+// pan & zoom
+let s=1,tx=0,ty=0;
+const apply=()=>{world.style.transform=`translate(${tx}px,${ty}px) scale(${s})`};
+const HH=()=>document.querySelector('header').offsetHeight;
+const minS=()=>Math.min(innerWidth/C.w,(innerHeight-HH())/C.h);
+const clamp=()=>{s=Math.max(minS()*.9,Math.min(s,3));
+  const W=C.w*s,H=C.h*s;
+  tx=W<innerWidth?(innerWidth-W)/2:Math.min(0,Math.max(innerWidth-W,tx));
+  ty=H<innerHeight-HH()?HH()+(innerHeight-HH()-H)/2:Math.min(HH(),Math.max(innerHeight-H,ty))};
+const zoomAt=(f,cx,cy)=>{const ns=Math.max(minS()*.9,Math.min(s*f,3));tx=cx-(cx-tx)*ns/s;ty=cy-(cy-ty)*ns/s;s=ns;clamp();apply()};
+const home=()=>{s=minS();tx=0;ty=0;clamp();apply()};
+const fly=b=>{s=Math.max(1.1,Math.min(2,180/b.h));tx=innerWidth/2-(b.x+b.w/2)*s;ty=(innerHeight+HH())/2-(b.y+b.h/2)*s;clamp();
+  world.style.transition='transform .5s ease';apply();setTimeout(()=>{world.style.transition='';show(b,true)},520)};
+function fit(x0,y0,x1,y1){const m=40,W=innerWidth-2*m,H=innerHeight-HH()-2*m;
+  s=Math.max(minS(),Math.min(1.6,W/(x1-x0),H/(y1-y0)));tx=innerWidth/2-(x0+x1)/2*s;ty=HH()+(innerHeight-HH())/2-(y0+y1)/2*s;clamp();
+  world.style.transition='transform .6s ease';apply();setTimeout(()=>{world.style.transition=''},620)}
+home();addEventListener('resize',()=>{clamp();apply()});
+vp.addEventListener('wheel',e=>{e.preventDefault();zoomAt(Math.exp(-e.deltaY*.0018),e.clientX,e.clientY)},{passive:false});
+document.getElementById('zin').onclick=()=>zoomAt(1.5,innerWidth/2,innerHeight/2);
+document.getElementById('zout').onclick=()=>zoomAt(1/1.5,innerWidth/2,innerHeight/2);
+document.getElementById('home').onclick=home;
+document.getElementById('hl').onclick=e=>{const on=vp.classList.toggle('show');e.currentTarget.setAttribute('aria-pressed',on)};
+const pts=new Map();let moved=0,last=null,pinch=0;
+vp.addEventListener('pointerdown',e=>{pts.set(e.pointerId,[e.clientX,e.clientY]);moved=0;
+  if(pts.size===1){last=[e.clientX,e.clientY];vp.classList.add('drag')}
+  if(pts.size===2){for(const id of pts.keys())try{vp.setPointerCapture(id)}catch(_){}const [a,b]=[...pts.values()];pinch=Math.hypot(a[0]-b[0],a[1]-b[1])}});
+vp.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId)){hover(e);return}
+  pts.set(e.pointerId,[e.clientX,e.clientY]);
+  if(pts.size===2){const [a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);zoomAt(d/pinch,(a[0]+b[0])/2,(a[1]+b[1])/2);pinch=d;moved=99;return}
+  const dx=e.clientX-last[0],dy=e.clientY-last[1];moved+=Math.abs(dx)+Math.abs(dy);last=[e.clientX,e.clientY];
+  if(moved>4){if(!vp.hasPointerCapture(e.pointerId))try{vp.setPointerCapture(e.pointerId)}catch(_){}tx+=dx;ty+=dy;clamp();apply();hide()}});
+const up=e=>{pts.delete(e.pointerId);if(!pts.size)vp.classList.remove('drag');
+  if(moved<5&&e.type==='pointerup'){const el=document.elementFromPoint(e.clientX,e.clientY);if(!(el&&el.closest('.hs')))hide()}};
+let lastPT='mouse';vp.addEventListener('pointerdown',e=>{lastPT=e.pointerType},true);
+vp.addEventListener('click',e=>{const hs=e.target.closest('.hs');if(!hs)return;
+  if(moved>4){e.preventDefault();return}
+  if(lastPT==='mouse')return;
+  const o=hs.dataset.u!==undefined?U[hs.dataset.u]:B[hs.dataset.i];
+  if(cur===o&&card.classList.contains('v'))return;
+  e.preventDefault();if(hs.dataset.u!==undefined)showU(o);else show(o,true)});
+vp.addEventListener('pointerup',up);vp.addEventListener('pointercancel',up);
+vp.addEventListener('dblclick',e=>zoomAt(2,e.clientX,e.clientY));
+
+// card
+const cache={};let cur=null;
+const sum=b=>{const k=(b.l||'fr')+':'+b.t;return cache[k]||(cache[k]=fetch('https://'+(b.l||'fr')+'.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(b.t.replace(/ /g,'_'))).then(r=>r.ok?r.json():null).catch(()=>null))};
+const yr=y=>y<0?(-y)+' av. J.-C.':String(y);
+const info=b=>pn(b.c)+(b.e?' · entité disparue'+(b.e[0]!=null?' ('+yr(b.e[0])+'–'+yr(b.e[1])+')':' en '+yr(b.e[1])):'');
+function ecu(b){const k=74/b.w;return `background-image:url(${mapSrc});background-size:${C.w*k}px auto;background-position:${-b.x*k}px ${-b.y*k}px`}
+function place(e,b){const r=b.el.getBoundingClientRect(),cw=card.offsetWidth,ch=card.offsetHeight||260;
+  let x=r.right+14,y=r.top+r.height/2-ch/2;if(x+cw>innerWidth-8)x=r.left-cw-14;if(x<8)x=Math.max(8,(innerWidth-cw)/2);
+  y=Math.max(HH()+6,Math.min(innerHeight-ch-8,y));card.style.left=x+'px';card.style.top=y+'px'}
+function show(b,pin,e){cur&&cur.el.classList.remove('on');cur=b;b.el.classList.add('on');
+  card.innerHTML=`<div class="ct"><div class="ecu" style="${ecu(b)}"></div><div><h2>${esc(nm(b))}</h2><p class="desc">${esc(info(b))}</p><p class="desc" id="dsc"></p>${b.d?'<span class="doubt">Identification à confirmer</span>':''}</div></div><div class="ex" id="ex"></div><div class="ft"><span>${matchMedia('(hover:hover)').matches?'Cliquez sur le blason pour lire l’article':'Touchez à nouveau pour ouvrir'}</span><a href="${wurl(b)}" target="_blank" rel="noopener">${b.l&&b.l!=='fr'?'Wikipédia ('+b.l+') ↗':'Wikipédia ↗'}</a></div>`;
+  card.classList.toggle('pin',!!pin);card.classList.add('v');place(e,b);
+  sum(b).then(j=>{if(cur!==b)return;const ex=document.getElementById('ex'),ds=document.getElementById('dsc');
+    if(!j){ex.remove();return}
+    ds.textContent=j.description||'';ex.innerHTML=(j.thumbnail?`<img src="${esc(j.thumbnail.source)}" alt="">`:'')+esc(j.extract||'');place(e,b)})}
+function showU(u){cur&&cur.el.classList.remove('on');cur=u;u.el.classList.add('on');
+  card.innerHTML=`<div class="ct"><div class="ecu" style="${ecu(u)}"></div><div><h2>Blason n° ${u.i}</h2><p class="desc">Pas encore identifié — près de ${esc(u.p)}</p></div></div><div class="ft"><span>Vous le reconnaissez ?</span><a href="a-identifier.html#n${u.i}" target="_blank">Liste à identifier ↗</a></div>`;
+  card.classList.remove('pin');card.classList.add('v');place(null,u)}
+function hide(){card.classList.remove('v','pin');cur&&cur.el.classList.remove('on');cur=null}
+let ht=null;
+function hover(e){if(e.pointerType!=='mouse')return;const hs=e.target.closest&&e.target.closest('.hs');
+  clearTimeout(ht);if(hs&&hs.dataset.u!==undefined){const u=U[hs.dataset.u];if(cur!==u)ht=setTimeout(()=>showU(u),90)}else if(hs){const b=B[hs.dataset.i];if(cur!==b)ht=setTimeout(()=>show(b,false,e),90)}else if(cur&&!card.classList.contains('pin'))ht=setTimeout(hide,120)}
+addEventListener('keydown',e=>{if(e.key==='Escape'){hide();res.style.display='none'}});
+
+// search
+const norm=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+q.addEventListener('input',()=>{const v=norm(q.value.trim());if(!v){res.style.display='none';return}
+  const m=B.filter(b=>inF(b)&&norm(nm(b)+' '+b.t).includes(v)).slice(0,30);
+  res.innerHTML=m.length?m.map(b=>`<button data-i="${B.indexOf(b)}"><i style="${ecu(b).replace(/74/g,'28')}"></i>${esc(nm(b))}</button>`).join(''):'<p style="padding:12px 14px;margin:0">Aucun blason identifié de ce nom'+(fc?' en '+esc(pn(fc))+' (filtre actif)':'')+' pour l’instant.</p>';
+  res.querySelectorAll('i').forEach((el,k)=>{const b=m[k],kk=28/b.w;el.style.backgroundSize=(C.w*kk)+'px auto';el.style.backgroundPosition=`${-b.x*kk}px ${-b.y*kk}px`});
+  res.style.top=(HH()+4)+'px';res.style.display='block'});
+res.addEventListener('click',e=>{const bt=e.target.closest('button');if(!bt)return;res.style.display='none';q.blur();fly(B[bt.dataset.i])});
+const h0=(location.hash.match(/pays[-=]([A-Z]{2})/)||[])[1];setPays(h0&&nb[h0]?h0:'',!!(h0&&nb[h0]));
+}
+</script>
+</body>
+</html>
